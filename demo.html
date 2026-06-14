@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkSphere - Link Intelligence Platform</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        saas: {
+                            bg: '#08090a',
+                            card: '#0e1012',
+                            border: '#1f2226',
+                            borderHover: '#2d3138',
+                            textMuted: '#888c94',
+                            cyan: '#00f2fe',
+                            magenta: '#bd00ff',
+                            slate: '#16171a'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                        mono: ['Geist Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- CDNs for Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Premium SaaS styling - Vercel / Linear inspired */
+        .glass-card {
+            background: #0d0f11;
+            border: 1px solid #1f2226;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .glass-card:hover {
+            border-color: #2e3238;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* Subtle neon glows */
+        .glow-cyan {
+            text-shadow: 0 0 12px rgba(0, 242, 254, 0.45);
+        }
+        
+        .glow-magenta {
+            text-shadow: 0 0 12px rgba(189, 0, 255, 0.45);
+        }
+
+        .glow-border-cyan:focus {
+            box-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
+            border-color: #00f2fe !important;
+        }
+
+        /* Dot Grid Overlay */
+        .dot-grid {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Dynamic gradient backgrounds */
+        .radial-glow {
+            background: radial-gradient(circle at 50% 50%, rgba(0, 242, 254, 0.05) 0%, rgba(189, 0, 255, 0.02) 70%, transparent 100%);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #08090a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #202327;
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2d3238;
+        }
+
+        /* Active Navigation Link */
+        .nav-active {
+            background-color: #16181b;
+            color: #ffffff;
+            border-left: 2px solid #00f2fe;
+        }
+    </style>
+</head>
+<body class="bg-saas-bg text-gray-200 font-sans dot-grid min-h-screen relative overflow-x-hidden">
+    
+    <!-- Top glowing blur -->
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-r from-saas-cyan/10 to-saas-magenta/5 blur-3xl pointer-events-none rounded-full"></div>
+
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- ================= SIDEBAR ================= -->
+        <aside class="w-64 bg-[#0a0b0d] border-r border-saas-border flex flex-col z-20 justify-between shrink-0">
+            <div>
+                <!-- Brand logo Header -->
+                <div class="p-6 border-b border-saas-border flex items-center gap-3">
+                    <div class="w-8 h-8 rounded bg-white flex items-center justify-center font-display font-extrabold text-black text-lg shadow-[0_0_12px_rgba(255,255,255,0.1)]">
+                        LS
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-md tracking-tight text-white leading-none">LinkSphere</h1>
+                        <p class="text-[9px] font-mono text-saas-textMuted tracking-wider uppercase mt-1">Intelligence console</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Sidebar -->
+                <nav class="p-4 space-y-1">
+                    <p class="text-[9px] uppercase font-mono tracking-widest text-saas-textMuted px-3 mb-2">Monitor</p>
+                    
+                    <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-active w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-saas-cyan"></i>
+                        Console Dashboard
+                    </button>
+                    
+                    <button onclick="switchTab('journeys')" id="btn-journeys" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="route" class="w-4 h-4 text-saas-magenta animate-pulse"></i>
+                        Journey Replays
+                    </button>
+
+                    <button onclick="switchTab('health')" id="btn-health" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="activity" class="w-4 h-4 text-amber-500"></i>
+                        Health Engine
+                    </button>
+                    
+                    <p class="text-[9px] uppercase font-mono tracking-widest text-saas-textMuted px-3 mt-6 mb-2">Build</p>
+
+                    <button onclick="switchTab('links')" id="btn-links" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        URL Shortener
+                    </button>
+
+                    <button onclick="switchTab('qr')" id="btn-qr" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                        QR Studio
+                    </button>
+
+                    <button onclick="switchTab('api')" id="btn-api" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="terminal" class="w-4 h-4"></i>
+                        Developer Console
+                    </button>
+                    
+                    <p class="text-[9px] uppercase font-mono tracking-widest text-saas-textMuted px-3 mt-6 mb-2">Workspace</p>
+                    
+                    <button onclick="switchTab('teams')" id="btn-teams" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        Team Settings
+                    </button>
+                    
+                    <button onclick="switchTab('logs')" id="btn-logs" class="w-full flex items-center gap-3 px-3 py-2 rounded text-xs font-medium transition-all text-gray-400 hover:text-white hover:bg-[#16181b]">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        Audit Logs
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Profile Widget -->
+            <div class="p-4 border-t border-saas-border bg-black/20">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <div class="w-9 h-9 rounded-full bg-saas-slate border border-saas-border flex items-center justify-center font-display text-white text-xs font-bold">
+                            SR
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-[#0a0b0d] rounded-full"></span>
+                    </div>
+                    <div>
+                        <p class="text-xs font-semibold text-white">Sumith R</p>
+                        <p class="text-[9px] font-mono text-saas-textMuted">Owner Workspace</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================= MAIN DISPLAY ================= -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Top bar Header -->
+            <header class="h-14 border-b border-saas-border flex items-center justify-between px-8 bg-saas-bg/80 backdrop-blur z-10 shrink-0">
+                <div class="flex items-center gap-4">
+                    <span class="flex items-center gap-2 text-[10px] font-mono text-saas-cyan bg-saas-cyan/5 border border-saas-cyan/20 px-2 py-0.5 rounded">
+                        <span class="w-1 h-1 bg-saas-cyan rounded-full animate-ping"></span>
+                        SAAS ENGINE ONLINE
+                    </span>
+                    <span class="text-xs text-saas-textMuted font-mono" id="utc-clock">Loading Clock...</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button class="relative p-1 text-saas-textMuted hover:text-white transition-colors">
+                        <i data-lucide="bell" class="w-4 h-4"></i>
+                        <span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-saas-magenta rounded-full"></span>
+                    </button>
+                    <button onclick="syncCache()" class="flex items-center gap-1.5 bg-saas-slate hover:bg-[#202227] border border-saas-border text-[10px] font-mono text-white px-3 py-1 rounded transition-colors">
+                        <i data-lucide="rotate-cw" class="w-3 h-3 text-saas-cyan"></i>
+                        SYNC PIPELINES
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Content container -->
+            <div class="flex-1 overflow-y-auto p-8 space-y-6">
+
+                <!-- 1. DASHBOARD VIEW -->
+                <div id="tab-dashboard" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-display font-bold text-white tracking-tight">GLOBAL OPERATIONS CONSOLE</h2>
+                            <p class="text-xs text-saas-textMuted mt-0.5">Real-time global networks, click streams, and traffic intelligence analytics.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-saas-textMuted font-mono uppercase">INTERVAL:</span>
+                            <select id="time-filter" class="bg-saas-slate text-xs border border-saas-border px-3 py-1.5 rounded text-white focus:outline-none focus:border-saas-cyan" onchange="filterMetrics()">
+                                <option value="7d">Last 7 Days</option>
+                                <option value="24h">Last 24 Hours</option>
+                                <option value="30d">Last 30 Days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Indicators -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div class="glass-card p-5 rounded-lg">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-mono tracking-wider text-saas-textMuted uppercase">Accrued Clicks</span>
+                                <i data-lucide="bar-chart-2" class="w-4 h-4 text-saas-cyan"></i>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <span class="text-2xl font-display font-extrabold text-white" id="m-clicks">24,198</span>
+                                <span class="text-[9px] font-mono text-emerald-500 font-bold">+12.4%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-card p-5 rounded-lg">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-mono tracking-wider text-saas-textMuted uppercase">Unique Visitors</span>
+                                <i data-lucide="user-check" class="w-4 h-4 text-saas-cyan"></i>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <span class="text-2xl font-display font-extrabold text-white" id="m-visitors">18,432</span>
+                                <span class="text-[9px] font-mono text-emerald-500 font-bold">+8.1%</span>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-5 rounded-lg">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-mono tracking-wider text-saas-textMuted uppercase">Regional Nodes</span>
+                                <i data-lucide="network" class="w-4 h-4 text-saas-cyan"></i>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <span class="text-2xl font-display font-extrabold text-white">14</span>
+                                <span class="text-[9px] font-mono text-saas-cyan border border-saas-cyan/30 px-1 rounded bg-saas-cyan/5">Global</span>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-5 rounded-lg">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-mono tracking-wider text-saas-textMuted uppercase">Attribution Rate</span>
+                                <i data-lucide="arrow-up-right" class="w-4 h-4 text-saas-cyan"></i>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <span class="text-2xl font-display font-extrabold text-white">84.2%</span>
+                                <span class="text-[9px] font-mono text-emerald-500 font-bold">+2.3%</span>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-5 rounded-lg border-saas-magenta/25">
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-mono tracking-wider text-saas-textMuted uppercase">System Threat Check</span>
+                                <i data-lucide="lock" class="w-4 h-4 text-saas-magenta animate-pulse"></i>
+                            </div>
+                            <div class="mt-4 flex items-baseline gap-2">
+                                <span class="text-lg font-display font-bold text-white uppercase glow-magenta">SECURE</span>
+                                <span class="text-[8px] font-mono text-saas-magenta border border-saas-magenta/30 px-1.5 rounded bg-saas-magenta/5">WAF</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Digital Twin Globe & Analytics charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Digital Twin Globe container -->
+                        <div class="glass-card lg:col-span-7 p-6 rounded-lg flex flex-col h-[500px]">
+                            <div class="flex justify-between items-center mb-4 shrink-0">
+                                <div>
+                                    <h3 class="text-xs font-display font-semibold text-white">DIGITAL TWIN GLOBAL PIPELINE</h3>
+                                    <p class="text-[10px] text-saas-textMuted mt-0.5">Click country hubs to inspect network latency and click traffic.</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 text-[9px] text-saas-textMuted font-mono">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-saas-cyan shadow-[0_0_8px_#00f2fe]"></span> Nodes
+                                    <span class="w-2.5 h-2.5 rounded-full bg-saas-magenta shadow-[0_0_8px_#bd00ff] ml-2"></span> Streams
+                                </div>
+                            </div>
+                            
+                            <div class="flex-1 w-full bg-black/40 rounded-lg relative overflow-hidden border border-saas-border flex items-center justify-center radial-glow">
+                                <div id="three-canvas-holder" class="absolute inset-0"></div>
+                                <div class="absolute bottom-4 left-4 bg-[#0a0b0d]/90 border border-saas-border p-3 rounded text-[10px] font-mono z-10 pointer-events-none select-none">
+                                    <div class="text-saas-cyan font-semibold mb-1 uppercase tracking-wider">Active Regional Channels:</div>
+                                    <div>🇮🇳 India Hub (Mumbai)</div>
+                                    <div>🇺🇸 US Hub (California)</div>
+                                    <div>🇩🇪 Europe Hub (Frankfurt)</div>
+                                    <div>🇯🇵 East Asia Hub (Tokyo)</div>
+                                </div>
+                                <div class="absolute top-4 right-4 bg-black/60 px-2 py-1 rounded text-[9px] text-saas-textMuted font-mono border border-saas-border pointer-events-none select-none">
+                                    3D PIPELINE MONITOR ACTIVE
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Detailed Live Analytics charts -->
+                        <div class="glass-card lg:col-span-5 p-6 rounded-lg flex flex-col h-[500px]">
+                            <div class="flex justify-between items-center mb-4 shrink-0">
+                                <div>
+                                    <h3 class="text-xs font-display font-semibold text-white">TRAFFIC ATTRIBUTION GRAPH</h3>
+                                    <p class="text-[10px] text-saas-textMuted mt-0.5" id="graph-subtitle">Viewing global accumulated redirection paths</p>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button onclick="adjustChart('line')" class="bg-saas-slate text-saas-cyan border border-saas-cyan/30 px-2 py-1 rounded text-[10px] font-mono transition-all" id="bt-chart-line">LINE</button>
+                                    <button onclick="adjustChart('bar')" class="bg-[#0a0b0d] text-saas-textMuted border border-saas-border px-2 py-1 rounded text-[10px] font-mono transition-all" id="bt-chart-bar">BAR</button>
+                                </div>
+                            </div>
+                            <div class="flex-1 relative bg-black/20 p-2 rounded border border-saas-border flex items-center justify-center">
+                                <canvas id="trafficGraph"></canvas>
+                            </div>
+                            
+                            <!-- Inspected Region Info panel -->
+                            <div class="mt-4 p-3 bg-saas-slate rounded border border-saas-border flex items-center justify-between shrink-0 font-mono text-[11px]">
+                                <div>
+                                    <p class="text-[9px] uppercase tracking-wider text-saas-textMuted">Inspected Node</p>
+                                    <p class="font-bold text-white mt-0.5" id="region-name">🌐 All Channels (Global)</p>
+                                </div>
+                                <div class="text-right pl-3 border-l border-saas-border">
+                                    <p class="text-[9px] uppercase tracking-wider text-saas-textMuted">Peak engagement</p>
+                                    <p class="text-saas-cyan font-bold mt-0.5" id="region-peak">08:00 PM - 10:00 PM</p>
+                                </div>
+                                <div class="text-right pl-3 border-l border-saas-border">
+                                    <p class="text-[9px] uppercase tracking-wider text-saas-textMuted">Client device</p>
+                                    <p class="text-white mt-0.5" id="region-device">Mobile (64%)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. JOURNEY REPLAYS VIEW -->
+                <div id="tab-journeys" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-display font-bold text-white tracking-tight">JOURNEY REPLAYS</h2>
+                            <p class="text-xs text-saas-textMuted mt-0.5">Track, audit, and visually replay step-by-step visitor click journeys.</p>
+                        </div>
+                        <button onclick="simulateNewJourney()" class="bg-gradient-to-r from-saas-cyan to-saas-magenta hover:opacity-90 text-black px-4 py-2 rounded font-mono text-xs font-semibold tracking-wider transition-all flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,242,254,0.2)]">
+                            <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> SIMULATE LIVE VISITOR
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Visitor journey list -->
+                        <div class="glass-card lg:col-span-5 p-6 rounded-lg flex flex-col h-[550px]">
+                            <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2 mb-4 shrink-0">LOGGED VISITOR STREAMS</h3>
+                            <div class="flex-1 overflow-y-auto space-y-3" id="journeys-list">
+                                <!-- Dynamic visitor sessions -->
+                            </div>
+                        </div>
+
+                        <!-- Active Journey Replay Timeline Details -->
+                        <div class="glass-card lg:col-span-7 p-6 rounded-lg flex flex-col h-[550px]">
+                            <div class="border-b border-saas-border pb-3 mb-4 shrink-0 flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-xs font-display font-semibold text-white">VISITOR JOURNEY TIMELINE</h3>
+                                    <p class="text-[10px] text-saas-textMuted mt-0.5" id="selected-journey-meta">Click a visitor to load timeline details.</p>
+                                </div>
+                                <span class="text-[9px] font-mono text-saas-cyan bg-saas-cyan/5 border border-saas-cyan/20 px-2 py-0.5 rounded" id="selected-journey-id">SESSION #000</span>
+                            </div>
+
+                            <!-- Timeline dot tracks -->
+                            <div class="flex-1 overflow-y-auto pr-2" id="journey-timeline-holder">
+                                <!-- Loaded timeline details go here -->
+                                <div class="h-full flex flex-col items-center justify-center text-center text-saas-textMuted">
+                                    <i data-lucide="route" class="w-12 h-12 text-saas-border animate-pulse mb-3"></i>
+                                    <p class="text-xs font-mono">Select a visitor click from the left panel to replay their journey events.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. LINK HEALTH ENGINE VIEW -->
+                <div id="tab-health" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-display font-bold text-white tracking-tight">LINK HEALTH ENGINE</h2>
+                            <p class="text-xs text-saas-textMuted mt-0.5">Automated jobs mapping broken paths, response latencies, SSL issues, and redirect loops.</p>
+                        </div>
+                        <button onclick="scanLinkHealth()" class="bg-saas-slate hover:bg-[#202227] border border-saas-border text-xs font-mono text-white px-4 py-2 rounded transition-all flex items-center gap-2" id="health-scan-btn">
+                            <i data-lucide="activity" class="w-4 h-4 text-saas-cyan"></i> SCAN ALL CHANNELS
+                        </button>
+                    </div>
+
+                    <!-- Progress scan bar -->
+                    <div id="health-progress-container" class="hidden bg-saas-slate/30 border border-saas-border p-4 rounded-lg space-y-2">
+                        <div class="flex justify-between items-center text-xs font-mono">
+                            <span class="text-gray-300">Pinging redirect nodes & validating SSL certifications...</span>
+                            <span id="health-pct" class="text-saas-cyan">0%</span>
+                        </div>
+                        <div class="w-full bg-[#0a0b0d] h-2 rounded-full overflow-hidden">
+                            <div id="health-bar" class="h-full bg-gradient-to-r from-saas-cyan to-saas-magenta w-[0%] transition-all"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Stat health widgets -->
+                        <div class="glass-card p-5 rounded-lg border-l-4 border-l-emerald-500">
+                            <span class="text-[10px] font-mono text-saas-textMuted uppercase tracking-wider">HEALTHY CHANNELS</span>
+                            <h3 class="text-3xl font-display font-bold text-white mt-2" id="h-healthy-count">3</h3>
+                            <p class="text-[10px] text-emerald-500 mt-1">✓ SSL active and latency &lt; 50ms</p>
+                        </div>
+                        <div class="glass-card p-5 rounded-lg border-l-4 border-l-amber-500">
+                            <span class="text-[10px] font-mono text-saas-textMuted uppercase tracking-wider">WARNING CHANNELS</span>
+                            <h3 class="text-3xl font-display font-bold text-white mt-2" id="h-warn-count">1</h3>
+                            <p class="text-[10px] text-amber-500 mt-1">⚠ Low response speeds or SSL expiring</p>
+                        </div>
+                        <div class="glass-card p-5 rounded-lg border-l-4 border-l-rose-500">
+                            <span class="text-[10px] font-mono text-saas-textMuted uppercase tracking-wider">CRITICAL CHANNELS</span>
+                            <h3 class="text-3xl font-display font-bold text-white mt-2" id="h-crit-count">1</h3>
+                            <p class="text-[10px] text-rose-500 mt-1">✗ Redirect loop or 404 target hit</p>
+                        </div>
+                    </div>
+
+                    <!-- Health Logs Table -->
+                    <div class="glass-card p-6 rounded-lg">
+                        <h3 class="text-xs font-display font-semibold text-white mb-4">ACTIVE REDIRECT RULES HEALTH</h3>
+                        <div class="overflow-x-auto w-full">
+                            <table class="w-full text-left text-xs font-mono">
+                                <thead>
+                                    <tr class="border-b border-saas-border text-saas-textMuted font-mono text-[9px] uppercase tracking-wider">
+                                        <th class="py-3 px-4">Short Redirect Alias</th>
+                                        <th class="py-3 px-4">Destination Target</th>
+                                        <th class="py-3 px-4 text-center">Health State</th>
+                                        <th class="py-3 px-4 text-center">SSL Certification</th>
+                                        <th class="py-3 px-4 text-center">Ping Speed</th>
+                                        <th class="py-3 px-4 text-right">Last Verified</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="health-table-body" class="divide-y divide-saas-border">
+                                    <!-- Dynamic rows loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. URL SHORTENER VIEW -->
+                <div id="tab-links" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4">
+                        <h2 class="text-2xl font-display font-bold text-white tracking-tight">SMART URL ENGINE</h2>
+                        <p class="text-xs text-saas-textMuted mt-0.5">Generate customized redirection aliases, build campaign markers, and enforce security layers.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Shortening Form -->
+                        <div class="glass-card p-6 lg:col-span-8 space-y-5 rounded-lg">
+                            <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2">CREATE SMART SHORT LINK</h3>
+                            
+                            <form id="short-form" onsubmit="handleShorten(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Destination URL *</label>
+                                    <div class="relative">
+                                        <i data-lucide="link" class="absolute left-3 top-3 w-4 h-4 text-saas-cyan"></i>
+                                        <input type="url" id="target-url" required placeholder="https://github.com/sumith-r/linksphere-intelligence-core" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2.5 pl-10 text-xs text-white focus:outline-none focus:border-saas-cyan font-mono">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Custom Alias (Optional)</label>
+                                        <div class="relative">
+                                            <span class="absolute left-3 top-2.5 text-xs text-saas-textMuted font-mono">linksphere.app/</span>
+                                            <input type="text" id="target-alias" placeholder="github-core" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2.5 pl-28 text-xs text-white focus:outline-none focus:border-saas-cyan font-mono">
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Attribution Campaign Name</label>
+                                        <input type="text" id="target-campaign" placeholder="Organic, SummerLaunch" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2.5 text-xs text-white focus:outline-none focus:border-saas-cyan font-mono">
+                                    </div>
+                                </div>
+
+                                <!-- Security protection toggles -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                    <div class="p-4 bg-black/25 rounded border border-saas-border">
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" id="pass-enable" onchange="togglePasswordInput()" class="accent-saas-cyan h-4 w-4 rounded">
+                                            <span class="text-xs font-mono uppercase text-gray-300">Password Lock</span>
+                                        </label>
+                                        <input type="password" id="pass-field" disabled placeholder="Enter redirect password code" class="w-full bg-saas-slate border border-saas-border mt-3 p-2 rounded text-xs text-white focus:outline-none font-mono opacity-50">
+                                    </div>
+
+                                    <div class="p-4 bg-black/25 rounded border border-saas-border flex flex-col justify-center">
+                                        <label class="flex items-center gap-2 cursor-pointer font-semibold">
+                                            <input type="checkbox" id="temp-enable" class="accent-saas-cyan h-4 w-4 rounded">
+                                            <span class="text-xs font-mono uppercase text-gray-300">One-Time Use Redirect</span>
+                                        </label>
+                                        <p class="text-[9.5px] text-saas-textMuted mt-1.5">Automatically destroys the alias and analytics trace immediately after the first client redirect.</p>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="w-full bg-white hover:bg-gray-100 text-black font-mono font-bold tracking-widest text-xs p-3 rounded transition-colors shadow-lg">
+                                    GENERATE SHORTENED ALIAS
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Active Rules overview -->
+                        <div class="glass-card p-6 lg:col-span-4 rounded-lg flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2 mb-4">PLATFORM ENGINE STANDARDS</h3>
+                                <div class="p-3.5 bg-black/35 rounded border border-saas-border text-xs text-saas-textMuted space-y-3 font-mono">
+                                    <div>
+                                        <span class="text-[9px] text-saas-cyan font-bold block uppercase">JOURNEY ATTRIBUTION:</span>
+                                        <p class="mt-0.5">Captures Referrer, IP Geolocation, user agent metadata, and records click timeline tracks in MongoDB.</p>
+                                    </div>
+                                    <div class="pt-2.5 border-t border-saas-border">
+                                        <span class="text-[9px] text-saas-magenta font-bold block uppercase">ENFORCE PROTECTION:</span>
+                                        <p class="mt-0.5">Enforces automatic XSS sanitization, CORS protections, and Rate Limiter blocks via Redis cache keys.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 border-t border-saas-border pt-4 space-y-2.5 font-mono text-[11px]">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-saas-textMuted">Average Latency</span>
+                                    <span class="text-emerald-500 font-bold">14ms</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-saas-textMuted">Active Redirection Rules</span>
+                                    <span class="text-white" id="rules-count">5 active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. QR STUDIO VIEW -->
+                <div id="tab-qr" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4">
+                        <h2 class="text-2xl font-display font-bold text-white tracking-tight">QR STUDIO</h2>
+                        <p class="text-xs text-saas-textMuted mt-0.5">Export custom branded, colored, and framed QR codes containing shortened alias links.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Customizer settings -->
+                        <div class="glass-card p-6 lg:col-span-7 space-y-5 rounded-lg">
+                            <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2">QR CUSTOMIZER PANEL</h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Select Target Link</label>
+                                    <select id="qr-select-url" onchange="drawQR()" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2.5 text-xs text-white focus:outline-none focus:border-saas-cyan font-mono">
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Background Theme</label>
+                                        <div class="flex items-center gap-2 bg-[#0a0b0d] border border-saas-border rounded p-2">
+                                            <input type="color" id="qr-bg" value="#ffffff" onchange="drawQR()" class="w-8 h-8 rounded bg-transparent border-0 cursor-pointer">
+                                            <span class="text-xs font-mono text-white">Hex Background</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Foreground Dots</label>
+                                        <div class="flex items-center gap-2 bg-[#0a0b0d] border border-saas-border rounded p-2">
+                                            <input type="color" id="qr-fg" value="#05060b" onchange="drawQR()" class="w-8 h-8 rounded bg-transparent border-0 cursor-pointer">
+                                            <span class="text-xs font-mono text-white">Hex Foreground</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Border Frame Template</label>
+                                        <select id="qr-frame" onchange="drawQR()" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2 text-xs text-white focus:outline-none font-mono">
+                                            <option value="none">No Outer Frame</option>
+                                            <option value="scan">"SCAN ME" Bracket Frame</option>
+                                            <option value="card">Branded Border Card</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold">Center Brand Logo</label>
+                                        <select id="qr-logo" onchange="drawQR()" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2 text-xs text-white focus:outline-none font-mono">
+                                            <option value="none">No Center Logo</option>
+                                            <option value="LS">LS Lettermark</option>
+                                            <option value="link">Redirection Link icon</option>
+                                            <option value="globe">Globe sphere icon</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5 font-semibold font-bold">Style Presets</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <button onclick="loadQRPreset('default')" class="border border-saas-border bg-[#0a0b0d] hover:border-saas-textMuted p-2 rounded text-[10px] font-mono uppercase text-gray-300">Black/White</button>
+                                        <button onclick="loadQRPreset('neon-cyan')" class="border border-saas-cyan/30 bg-[#0a0b0d] hover:border-saas-cyan p-2 rounded text-[10px] font-mono uppercase text-saas-cyan">Neon Cyan</button>
+                                        <button onclick="loadQRPreset('cyber-magenta')" class="border border-saas-magenta/30 bg-[#0a0b0d] hover:border-saas-magenta p-2 rounded text-[10px] font-mono uppercase text-saas-magenta">Magenta</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Showcase and Download exports -->
+                        <div class="glass-card p-6 lg:col-span-5 rounded-lg flex flex-col justify-between items-center text-center">
+                            <div class="w-full">
+                                <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2 text-left mb-6">EXPORT PREVIEW</h3>
+                                
+                                <div class="mx-auto w-64 h-64 bg-white p-4 rounded-xl flex items-center justify-center border border-saas-border relative overflow-hidden" id="qr-view-holder">
+                                    <div id="qr-code-canvas-target"></div>
+                                </div>
+                                <p class="text-[10px] text-saas-textMuted font-mono mt-4 truncate" id="qr-target-string">linksphere.app/my-link</p>
+                            </div>
+
+                            <div class="w-full mt-6 space-y-2">
+                                <button onclick="triggerQRDownload('png')" class="w-full bg-gradient-to-r from-saas-cyan to-blue-600 hover:opacity-90 text-black font-mono font-bold tracking-wider text-xs p-2.5 rounded flex items-center justify-center gap-2">
+                                    <i data-lucide="download" class="w-4.5 h-4.5"></i> EXPORT AS PNG (HD)
+                                </button>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button onclick="triggerQRDownload('svg')" class="bg-saas-slate hover:bg-[#202227] border border-saas-border text-xs font-mono text-saas-cyan py-2 rounded">SVG VECTOR</button>
+                                    <button onclick="triggerQRDownload('pdf')" class="bg-saas-slate hover:bg-[#202227] border border-saas-border text-xs font-mono text-saas-magenta py-2 rounded">PRINT PDF</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. DEVELOPER CONSOLE VIEW -->
+                <div id="tab-api" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4">
+                        <h2 class="text-2xl font-display font-bold text-white tracking-tight">DEVELOPER CONSOLE</h2>
+                        <p class="text-xs text-saas-textMuted mt-0.5">Generate workspace API tokens to integrate LinkSphere routing rules into external services.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Key Generator widget -->
+                        <div class="glass-card p-6 lg:col-span-6 space-y-5 rounded-lg">
+                            <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2">API CREDENTIALS MANAGER</h3>
+                            <p class="text-xs text-saas-textMuted leading-relaxed">
+                                Use these tokens to perform CRUD link operations, trigger health check cycles, or query click timelines from your external applications.
+                            </p>
+
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-[10px] font-mono tracking-wider text-saas-textMuted uppercase mb-1.5">Workspace Secret Token</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="api-key-field" readonly value="ls_live_c18f3a9e701db54" class="w-full bg-[#0a0b0d] border border-saas-border rounded p-2 text-xs font-mono text-saas-cyan select-all focus:outline-none">
+                                        <button onclick="copyAPIKey()" class="bg-saas-slate hover:bg-[#202227] border border-saas-border px-3 rounded text-xs text-white font-mono flex items-center justify-center gap-1.5" title="Copy Key">
+                                            <i data-lucide="copy" class="w-4 h-4"></i> Copy
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button onclick="generateNewAPIKey()" class="w-full bg-white hover:bg-gray-100 text-black font-mono font-bold tracking-wider text-xs p-2.5 rounded transition-colors">
+                                    ROTATE ACTIVE API KEY
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Integration Guide Code block -->
+                        <div class="glass-card p-6 lg:col-span-6 space-y-4 rounded-lg flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2 mb-3">SAMPLE INTEGRATION QUERY</h3>
+                                <div class="bg-black/40 p-4 rounded border border-saas-border text-[11px] font-mono text-saas-cyan overflow-x-auto">
+                                    <span class="text-saas-textMuted"># Fetch traffic history using your API Key</span><br/>
+                                    curl -X GET "https://api.linksphere.app/v1/analytics/link/github-core" \<br/>
+                                    &nbsp;&nbsp;-H "Authorization: Bearer <span id="curl-key-placeholder">ls_live_c18f3a9e701db54</span>"
+                                </div>
+                            </div>
+
+                            <div class="border-t border-saas-border pt-4">
+                                <h4 class="text-[10px] font-mono text-saas-textMuted uppercase mb-2">Developer Integration Logs</h4>
+                                <div class="flex items-center gap-2 text-xs font-mono text-emerald-500 bg-emerald-500/5 border border-emerald-500/20 p-2 rounded">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                                    <span>Webhook listener: 200 OK - Active connection</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. TEAMS VIEW -->
+                <div id="tab-teams" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4">
+                        <h2 class="text-2xl font-display font-bold text-white tracking-tight">TEAM COLLABORATION</h2>
+                        <p class="text-xs text-saas-textMuted mt-0.5">Manage team workspaces, shared link buckets, and user role hierarchy permissions.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="glass-card p-6 lg:col-span-8 space-y-4 rounded-lg">
+                            <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2">Workspace Collaborators</h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-3.5 bg-saas-slate/30 rounded border border-saas-border">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-saas-slate border border-saas-border flex items-center justify-center text-white text-xs font-bold font-mono">SR</div>
+                                        <div>
+                                            <p class="text-xs font-bold text-white">Sumith R</p>
+                                            <p class="text-[10px] font-mono text-saas-textMuted">sumith.r@linksphere.app</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[9px] font-mono border border-saas-cyan/30 text-saas-cyan bg-saas-cyan/5 px-2 py-0.5 rounded">WORKSPACE OWNER</span>
+                                </div>
+
+                                <div class="flex items-center justify-between p-3.5 bg-saas-slate/30 rounded border border-saas-border">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-saas-slate border border-saas-border flex items-center justify-center text-white text-xs font-bold font-mono">AD</div>
+                                        <div>
+                                            <p class="text-xs font-bold text-white">Alex Developer</p>
+                                            <p class="text-[10px] font-mono text-saas-textMuted">alex.dev@linksphere.app</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-[9px] font-mono border border-saas-border text-saas-textMuted bg-saas-slate px-2 py-0.5 rounded">WORKSPACE ADMIN</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-6 lg:col-span-4 space-y-4 rounded-lg">
+                            <h3 class="text-xs font-display font-semibold text-white border-b border-saas-border pb-2">ROLE SPECIFICATIONS</h3>
+                            <div class="space-y-3 font-mono text-xs text-saas-textMuted leading-relaxed">
+                                <div><b class="text-white">Owner:</b> Control all redirection routing parameters, rotate developer tokens, manage workspace credentials.</div>
+                                <div class="pt-2 border-t border-saas-border"><b class="text-white">Admin:</b> Register aliases, clear traffic logs, check server health.</div>
+                                <div class="pt-2 border-t border-saas-border"><b class="text-white">Editor:</b> Create standard links and customize branded QR codes.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 8. AUDIT LOGS VIEW -->
+                <div id="tab-logs" class="hidden space-y-6">
+                    <div class="border-b border-saas-border pb-4 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-display font-bold text-white tracking-tight">AUDIT LOGS</h2>
+                            <p class="text-xs text-saas-textMuted mt-0.5">Immutable workspace operations logs, security blocks, and developer access events.</p>
+                        </div>
+                        <button onclick="clearAuditHistory()" class="text-[10px] font-mono text-saas-magenta border border-saas-magenta/25 hover:border-saas-magenta px-3 py-1.5 rounded bg-saas-magenta/5 transition-colors">CLEAR IMMUTABLE LOGS</button>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-lg">
+                        <h3 class="text-xs font-display font-semibold text-white mb-4">SECURITY AUDIT PIPELINE</h3>
+                        <div class="bg-black/30 p-4 rounded border border-saas-border">
+                            <ul id="audit-log-ul" class="space-y-3 font-mono text-[11px] text-gray-300 divide-y divide-saas-border">
+                                <!-- Dynamic audit entries -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Floating System Toast -->
+    <div id="toast-banner" class="fixed bottom-6 right-6 z-50 glass-card p-4 flex items-start gap-3 w-80 translate-y-24 opacity-0 pointer-events-none transition-all duration-200 border-saas-cyan shadow-lg">
+        <div class="w-8 h-8 rounded bg-saas-slate border border-saas-cyan/20 flex items-center justify-center shrink-0">
+            <i data-lucide="info" class="w-4 h-4 text-saas-cyan" id="toast-icon"></i>
+        </div>
+        <div>
+            <h4 class="text-xs font-display font-bold text-white uppercase tracking-wider" id="toast-title">SYSTEM EVENT</h4>
+            <p class="text-[10px] text-saas-textMuted mt-0.5" id="toast-msg">Detailed event response pipeline logged.</p>
+        </div>
+    </div>
+
+    <!-- Script Block -->
+    <script>
+        lucide.createIcons();
+
+        // Workspace database store
+        const workspaceDb = {
+            links: [
+                { id: 1, alias: 'linksphere-ai', original: 'https://github.com/sumith-r/linksphere-ai-core', clicks: 12450, created: '2026-06-12', campaign: 'Instagram', ping: '14ms', ssl: 'Valid', health: 'Healthy' },
+                { id: 2, alias: 'sumith-profile', original: 'https://www.linkedin.com/in/sumith-r/pitch', clicks: 8912, created: '2026-06-13', campaign: 'LinkedIn', ping: '120ms', ssl: 'Expiring in 2d', health: 'Warning' },
+                { id: 3, alias: 'globe-article', original: 'https://medium.com/@sumith-r/globe-viz', clicks: 2836, created: '2026-06-14', campaign: 'Email', ping: '0ms', ssl: 'Invalid', health: 'Critical' }
+            ],
+            logs: [
+                { time: '2026-06-15 02:25:07', type: 'AUTH', text: 'Secure developer JWT session created for Sumith R (Owner) from IP 192.168.1.14' },
+                { time: '2026-06-15 02:20:10', type: 'SECURITY', text: 'Rate Limiter check passed: Client requests within 60 req/min limit. Token: ls_live_xxxx' },
+                { time: '2026-06-15 02:18:44', type: 'ENGINE', text: 'Completed redirect validation: linksphere.app/linksphere-ai redirected to Github destination in 14ms.' },
+                { time: '2026-06-15 02:15:32', type: 'DATABASE', text: 'MongoDB cluster sync: successfully updated daily click attributions.' }
+            ],
+            journeys: [
+                {
+                    id: 'SESSION #291',
+                    ip: '106.51.78.120',
+                    location: 'Bangalore, India',
+                    device: 'Mobile (Android)',
+                    browser: 'Chrome Mobile',
+                    events: [
+                        { time: '10:03:02 AM', action: 'Clicked redirect URL linksphere.app/linksphere-ai' },
+                        { time: '10:03:04 AM', action: 'WAF Rate limiter check: authorized' },
+                        { time: '10:03:05 AM', action: 'SSL Handshake verification complete' },
+                        { time: '10:03:06 AM', action: 'Redirected to destination Github Repo' },
+                        { time: '10:05:40 AM', action: 'Triggered UTM Conversion Target: Joined Waitlist' }
+                    ]
+                },
+                {
+                    id: 'SESSION #290',
+                    ip: '172.56.21.90',
+                    location: 'California, USA',
+                    device: 'Desktop (macOS)',
+                    browser: 'Safari Desktop',
+                    events: [
+                        { time: '09:44:11 AM', action: 'Clicked redirect URL linksphere.app/sumith-profile' },
+                        { time: '09:44:13 AM', action: 'Password verification check required' },
+                        { time: '09:44:20 AM', action: 'Password validated successfully' },
+                        { time: '09:44:21 AM', action: 'Redirected to destination LinkedIn Profile' }
+                    ]
+                },
+                {
+                    id: 'SESSION #289',
+                    ip: '82.165.42.11',
+                    location: 'Frankfurt, Germany',
+                    device: 'Desktop (Linux)',
+                    browser: 'Firefox',
+                    events: [
+                        { time: '08:12:00 AM', action: 'Clicked redirect URL linksphere.app/globe-article' },
+                        { time: '08:12:02 AM', action: 'WAF Blocked redirection: Redirect loop loopback threshold exceeded (Critical)' }
+                    ]
+                }
+            ],
+            chartData: {
+                global: { clicks: [1800, 2400, 2900, 3100, 3900, 4800, 5298], peak: '08:00 PM - 10:00 PM', device: 'Mobile (64%)', name: 'Global Traffic Channels' },
+                in: { clicks: [400, 700, 950, 1100, 1500, 2100, 2800], peak: '07:30 PM - 09:30 PM', device: 'Mobile (76%)', name: '🇮🇳 India Traffic Hub' },
+                us: { clicks: [900, 1100, 1200, 1300, 1600, 1800, 1950], peak: '08:00 AM - 11:00 AM', device: 'Desktop (58%)', name: '🇺🇸 US Traffic Hub' },
+                de: { clicks: [300, 400, 500, 450, 550, 600, 412], peak: '02:00 PM - 04:30 PM', device: 'Mobile (52%)', name: '🇩🇪 Germany Traffic Hub' },
+                jp: { clicks: [200, 200, 250, 250, 250, 300, 138], peak: '05:00 PM - 07:00 PM', device: 'Mobile (81%)', name: '🇯🇵 Japan Traffic Hub' }
+            }
+        };
+
+        let activeTab = 'dashboard';
+        let trafficGraph = null;
+        let selectedJourneyIndex = 0;
+
+        // Tab selection
+        function switchTab(tabId) {
+            document.getElementById(`tab-${activeTab}`).classList.add('hidden');
+            document.getElementById(`btn-${activeTab}`).classList.remove('nav-active');
+
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).classList.add('nav-active');
+
+            activeTab = tabId;
+
+            if(tabId === 'qr') {
+                populateQRDropdown();
+                drawQR();
+            }
+            if(tabId === 'journeys') {
+                loadVisitorList();
+            }
+            if(tabId === 'health') {
+                loadHealthTable();
+            }
+        }
+
+        // Live Clock
+        function initClock() {
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('utc-clock').textContent = now.toISOString().replace('T', ' ').substring(0, 19) + ' UTC+5.5';
+            }, 1000);
+        }
+        initClock();
+
+        // System notifications
+        function triggerNotification(title, message) {
+            const toast = document.getElementById('toast-banner');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-msg').textContent = message;
+            
+            toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            }, 3500);
+        }
+
+        function syncCache() {
+            triggerNotification('Cache Refreshed', 'Redis active keys & Celery task statuses synchronized successfully.');
+        }
+
+        // ================= TRAFFIC GRAPH (Chart.js) =================
+        function initGraph() {
+            const ctx = document.getElementById('trafficGraph').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 300);
+            grad.addColorStop(0, 'rgba(0, 242, 254, 0.25)');
+            grad.addColorStop(1, 'rgba(0, 242, 254, 0)');
+
+            trafficGraph = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        data: workspaceDb.chartData.global.clicks,
+                        borderColor: '#00f2fe',
+                        borderWidth: 1.5,
+                        backgroundColor: grad,
+                        fill: true,
+                        tension: 0.35,
+                        pointBackgroundColor: '#00f2fe',
+                        pointBorderColor: '#08090a',
+                        pointRadius: 3.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                            ticks: { color: 'rgba(255, 255, 255, 0.35)', font: { family: 'Geist Mono', size: 9 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.35)', font: { family: 'Geist Mono', size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+        window.addEventListener('load', initGraph);
+
+        function updateGraphData(regionKey) {
+            const region = workspaceDb.chartData[regionKey];
+            document.getElementById('region-name').textContent = region.name;
+            document.getElementById('region-peak').textContent = region.peak;
+            document.getElementById('region-device').textContent = region.device;
+            document.getElementById('graph-subtitle').textContent = `Viewing clicks for ${region.name}`;
+
+            if(trafficGraph) {
+                trafficGraph.data.datasets[0].data = region.clicks;
+                
+                // Toggle colors based on region
+                if(regionKey === 'us' || regionKey === 'de') {
+                    trafficGraph.data.datasets[0].borderColor = '#bd00ff';
+                    trafficGraph.data.datasets[0].pointBackgroundColor = '#bd00ff';
+                } else {
+                    trafficGraph.data.datasets[0].borderColor = '#00f2fe';
+                    trafficGraph.data.datasets[0].pointBackgroundColor = '#00f2fe';
+                }
+                trafficGraph.update();
+            }
+        }
+
+        function adjustChart(mode) {
+            if(trafficGraph) {
+                trafficGraph.destroy();
+                const ctx = document.getElementById('trafficGraph').getContext('2d');
+                initGraph();
+                trafficGraph.config.type = mode;
+                trafficGraph.update();
+            }
+        }
+
+        function filterMetrics() {
+            const val = document.getElementById('time-filter').value;
+            const clickEl = document.getElementById('m-clicks');
+            const visEl = document.getElementById('m-visitors');
+            if(val === '24h') {
+                clickEl.textContent = '3,450';
+                visEl.textContent = '2,890';
+            } else if(val === '30d') {
+                clickEl.textContent = '98,420';
+                visEl.textContent = '74,180';
+            } else {
+                clickEl.textContent = '24,198';
+                visEl.textContent = '18,432';
+            }
+            triggerNotification('Metrics Filtered', `Dashboard window set to ${val}`);
+        }
+
+        // ================= JOURNEY REPLAY ENGINE =================
+        function loadVisitorList() {
+            const container = document.getElementById('journeys-list');
+            container.innerHTML = '';
+            workspaceDb.journeys.forEach((j, index) => {
+                const item = document.createElement('div');
+                item.className = `p-4 rounded-lg border transition-all cursor-pointer ${
+                    index === selectedJourneyIndex ? 'bg-saas-slate border-saas-cyan' : 'bg-black/20 border-saas-border hover:border-saas-borderHover'
+                }`;
+                item.onclick = () => selectVisitorJourney(index);
+                item.innerHTML = `
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-semibold text-white font-mono">${j.id}</span>
+                        <span class="text-[9px] font-mono text-saas-textMuted">${j.location}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] font-mono text-saas-textMuted">
+                        <span>${j.browser}</span>
+                        <span class="text-saas-cyan font-semibold">Events: ${j.events.length}</span>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+            renderTimeline();
+        }
+
+        function selectVisitorJourney(index) {
+            selectedJourneyIndex = index;
+            loadVisitorList();
+        }
+
+        function renderTimeline() {
+            const holder = document.getElementById('journey-timeline-holder');
+            const j = workspaceDb.journeys[selectedJourneyIndex];
+            if(!j) return;
+
+            document.getElementById('selected-journey-meta').textContent = `${j.location} • ${j.device} • ${j.browser} (${j.ip})`;
+            document.getElementById('selected-journey-id').textContent = j.id;
+
+            holder.innerHTML = '';
+            const listContainer = document.createElement('div');
+            listContainer.className = 'relative pl-6 space-y-6 border-l border-saas-border mt-2 ml-3';
+
+            j.events.forEach((ev, idx) => {
+                const point = document.createElement('div');
+                point.className = 'relative';
+                
+                // Color dots
+                let dotColor = 'bg-saas-border';
+                if(idx === 0) dotColor = 'bg-saas-cyan';
+                if(idx === j.events.length - 1 && ev.action.includes('Conversion')) dotColor = 'bg-saas-magenta shadow-[0_0_8px_#bd00ff]';
+                if(ev.action.includes('Blocked')) dotColor = 'bg-rose-500 shadow-[0_0_8px_#f43f5e]';
+
+                point.innerHTML = `
+                    <span class="absolute -left-[30px] top-1 w-4 h-4 rounded-full border border-saas-border ${dotColor} flex items-center justify-center">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#08090a]"></span>
+                    </span>
+                    <div class="bg-black/35 border border-saas-border p-3.5 rounded-lg">
+                        <span class="text-[9px] font-mono text-saas-textMuted">${ev.time}</span>
+                        <p class="text-xs font-mono text-white mt-1">${ev.action}</p>
+                    </div>
+                `;
+                listContainer.appendChild(point);
+            });
+            holder.appendChild(listContainer);
+        }
+
+        function simulateNewJourney() {
+            const locations = ['Mumbai, India', 'Bangalore, India', 'Berlin, Germany', 'London, UK', 'Tokyo, Japan', 'Texas, USA'];
+            const browsers = ['Chrome Mobile', 'Safari Mobile', 'Firefox Desktop', 'Chrome Desktop'];
+            const actions = ['Clicked redirect URL linksphere.app/linksphere-ai', 'WAF Rate Limiter: Approved', 'Redirected to destination URL', 'SSL verification checks: Passed'];
+            
+            const randomLoc = locations[Math.floor(Math.random()*locations.length)];
+            const randomBrowser = browsers[Math.floor(Math.random()*browsers.length)];
+            const randId = `SESSION #` + (Math.floor(Math.random()*200) + 300);
+            
+            const newJourney = {
+                id: randId,
+                ip: `${Math.floor(Math.random()*254)+1}.${Math.floor(Math.random()*254)}.${Math.floor(Math.random()*254)}.${Math.floor(Math.random()*254)}`,
+                location: randomLoc,
+                device: randomBrowser.includes('Mobile') ? 'Mobile' : 'Desktop',
+                browser: randomBrowser,
+                events: [
+                    { time: '10:20:01 AM', action: actions[0] },
+                    { time: '10:20:02 AM', action: actions[1] },
+                    { time: '10:20:03 AM', action: actions[3] },
+                    { time: '10:20:04 AM', action: actions[2] }
+                ]
+            };
+
+            // Optional conversion injection
+            if(Math.random() > 0.5) {
+                newJourney.events.push({ time: '10:22:12 AM', action: 'Triggered UTM Conversion Target: Registered API Token' });
+            }
+
+            workspaceDb.journeys.unshift(newJourney);
+            selectedJourneyIndex = 0;
+            loadVisitorList();
+            triggerNotification('Visitor Journey Tracked', `New real-time redirection audit timeline saved for session ${randId}.`);
+        }
+
+        // ================= LINK HEALTH MONITOR ENGINE =================
+        function loadHealthTable() {
+            const tbody = document.getElementById('health-table-body');
+            tbody.innerHTML = '';
+
+            workspaceDb.links.forEach(l => {
+                let badge = 'text-emerald-500 border-emerald-500/20 bg-emerald-500/5';
+                if(l.health === 'Warning') badge = 'text-amber-500 border-amber-500/20 bg-amber-500/5';
+                if(l.health === 'Critical') badge = 'text-rose-500 border-rose-500/20 bg-rose-500/5';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/5 transition-colors font-mono';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-saas-cyan font-bold">linksphere.app/${l.alias}</td>
+                    <td class="py-3 px-4 max-w-[220px] truncate text-saas-textMuted">${l.original}</td>
+                    <td class="py-3 px-4 text-center">
+                        <span class="text-[9px] px-2 py-0.5 border rounded uppercase ${badge}">${l.health}</span>
+                    </td>
+                    <td class="py-3 px-4 text-center text-white">${l.ssl}</td>
+                    <td class="py-3 px-4 text-center font-bold text-saas-cyan">${l.ping}</td>
+                    <td class="py-3 px-4 text-right text-saas-textMuted">Just now</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Update stats
+            document.getElementById('h-healthy-count').textContent = workspaceDb.links.filter(l => l.health === 'Healthy').length;
+            document.getElementById('h-warn-count').textContent = workspaceDb.links.filter(l => l.health === 'Warning').length;
+            document.getElementById('h-crit-count').textContent = workspaceDb.links.filter(l => l.health === 'Critical').length;
+        }
+
+        function scanLinkHealth() {
+            const container = document.getElementById('health-progress-container');
+            const bar = document.getElementById('health-bar');
+            const pct = document.getElementById('health-pct');
+            const scanBtn = document.getElementById('health-scan-btn');
+
+            container.classList.remove('hidden');
+            scanBtn.setAttribute('disabled', 'true');
+            let progress = 0;
+
+            const interval = setInterval(() => {
+                progress += 10;
+                bar.style.width = `${progress}%`;
+                pct.textContent = `${progress}%`;
+
+                if(progress >= 100) {
+                    clearInterval(interval);
+                    container.classList.add('hidden');
+                    scanBtn.removeAttribute('disabled');
+                    
+                    // Simulate fixing warn ping on refresh
+                    workspaceDb.links.forEach(l => {
+                        if(l.health === 'Healthy') l.ping = `${Math.floor(Math.random()*15)+5}ms`;
+                    });
+                    
+                    loadHealthTable();
+                    triggerNotification('Scan Complete', 'Redirect routes loop audits and SSL checking routines finished successfully.');
+                }
+            }, 150);
+        }
+
+        // ================= SMART QR STUDIO =================
+        function populateQRDropdown() {
+            const select = document.getElementById('qr-select-url');
+            select.innerHTML = '';
+            workspaceDb.links.forEach(l => {
+                const opt = document.createElement('option');
+                opt.value = `https://linksphere.app/${l.alias}`;
+                opt.textContent = `linksphere.app/${l.alias}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function drawQR() {
+            const select = document.getElementById('qr-select-url');
+            const urlVal = select.value || 'https://linksphere.app';
+            document.getElementById('qr-target-string').textContent = urlVal;
+
+            const holder = document.getElementById('qr-code-canvas-target');
+            holder.innerHTML = '';
+
+            const bgVal = document.getElementById('qr-bg').value;
+            const fgVal = document.getElementById('qr-fg').value;
+            const frameVal = document.getElementById('qr-frame').value;
+            const logoVal = document.getElementById('qr-logo').value;
+
+            // Render basic QR
+            new QRCode(holder, {
+                text: urlVal,
+                width: 175,
+                height: 175,
+                colorDark: fgVal,
+                colorLight: bgVal,
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Adjust styles and overlays
+            setTimeout(() => {
+                const canvas = holder.querySelector('canvas');
+                if(!canvas) return;
+                const ctx = canvas.getContext('2d');
+                
+                // Draw brand logo Overlay
+                if(logoVal !== 'none') {
+                    const cx = canvas.width / 2;
+                    const cy = canvas.height / 2;
+                    const size = 32;
+
+                    ctx.fillStyle = bgVal;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, size/2 + 2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = fgVal;
+                    ctx.beginPath();
+                    ctx.roundRect(cx - size/2, cy - size/2, size, size, 5);
+                    ctx.fill();
+
+                    ctx.fillStyle = bgVal;
+                    ctx.font = 'bold 9px Outfit';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    let label = 'LS';
+                    if(logoVal === 'link') label = '🔗';
+                    if(logoVal === 'globe') label = '🌍';
+                    ctx.fillText(label, cx, cy);
+                }
+            }, 120);
+        }
+
+        function loadQRPreset(preset) {
+            const bg = document.getElementById('qr-bg');
+            const fg = document.getElementById('qr-fg');
+            if(preset === 'default') {
+                bg.value = '#ffffff';
+                fg.value = '#05060b';
+            } else if(preset === 'neon-cyan') {
+                bg.value = '#08090a';
+                fg.value = '#00f2fe';
+            } else {
+                bg.value = '#08090a';
+                fg.value = '#bd00ff';
+            }
+            drawQR();
+            triggerNotification('Preset Loaded', `Loaded styled colors: ${preset}`);
+        }
+
+        function triggerQRDownload(format) {
+            const canvas = document.querySelector('#qr-code-canvas-target canvas');
+            if(canvas) {
+                if(format === 'png') {
+                    const url = canvas.toDataURL("image/png");
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'linksphere-custom-qr.png';
+                    a.click();
+                } else {
+                    alert(`Selected format '${format.toUpperCase()}' export triggers backend API conversion on /api/qr/generate.`);
+                }
+            }
+        }
+
+        // ================= DEVELOPER CONSOLE =================
+        function generateNewAPIKey() {
+            const chars = 'abcdef0123456789';
+            let key = 'ls_live_';
+            for(let i=0; i<16; i++) {
+                key += chars[Math.floor(Math.random()*chars.length)];
+            }
+            document.getElementById('api-key-field').value = key;
+            document.getElementById('curl-key-placeholder').textContent = key;
+            triggerNotification('API Key Rotated', 'Old developer secret invalidated. Active credentials updated.');
+            
+            // Add audit log
+            const now = new Date();
+            workspaceDb.logs.unshift({
+                time: now.toISOString().replace('T',' ').substring(0, 19),
+                type: 'AUTH',
+                text: `Developer rotated API credentials. New active key hash registered.`
+            });
+            populateAuditHistory();
+        }
+
+        function copyAPIKey() {
+            const field = document.getElementById('api-key-field');
+            field.select();
+            document.execCommand('copy');
+            triggerNotification('Key Copied', 'Active Developer credentials key copied to clipboard.');
+        }
+
+        // ================= AUDIT LOGS =================
+        function populateAuditHistory() {
+            const ul = document.getElementById('audit-log-ul');
+            ul.innerHTML = '';
+            workspaceDb.logs.forEach(log => {
+                const li = document.createElement('li');
+                li.className = 'py-2 flex items-start gap-3';
+                let tagColor = 'border-saas-cyan text-saas-cyan bg-saas-cyan/5';
+                if(log.type === 'SECURITY') tagColor = 'border-rose-500 text-rose-500 bg-rose-500/5';
+                if(log.type === 'AUTH') tagColor = 'border-saas-magenta text-saas-magenta bg-saas-magenta/5';
+                
+                li.innerHTML = `
+                    <span class="text-saas-textMuted shrink-0 text-[10px] mt-0.5">${log.time}</span>
+                    <span class="text-[9px] border px-1 rounded uppercase ${tagColor}">${log.type}</span>
+                    <span class="text-white flex-1">${log.text}</span>
+                `;
+                ul.appendChild(li);
+            });
+        }
+        populateAuditHistory();
+
+        function clearAuditHistory() {
+            workspaceDb.logs = [];
+            populateAuditHistory();
+            triggerNotification('Logs Purged', 'Workspace audit caches cleared.');
+        }
+
+        // URL engine shortening submit
+        function handleShorten(e) {
+            e.preventDefault();
+            const original = document.getElementById('target-url').value;
+            let alias = document.getElementById('target-alias').value.trim();
+            const campaign = document.getElementById('target-campaign').value || 'Organic';
+
+            if(!alias) {
+                alias = 'ls-' + Math.random().toString(36).substring(2, 7);
+            }
+
+            const newLink = {
+                id: workspaceDb.links.length + 1,
+                alias: alias,
+                original: original,
+                clicks: 0,
+                created: new Date().toISOString().slice(0, 10),
+                campaign: campaign,
+                ping: '14ms',
+                ssl: 'Valid',
+                health: 'Healthy'
+            };
+
+            workspaceDb.links.unshift(newLink);
+            document.getElementById('rules-count').textContent = `${workspaceDb.links.length} active`;
+            document.getElementById('short-form').reset();
+            
+            triggerNotification('Short Link Mapped', `Alias linksphere.app/${alias} is live.`);
+            
+            // Log audit
+            workspaceDb.logs.unshift({
+                time: new Date().toISOString().replace('T',' ').substring(0, 19),
+                type: 'ENGINE',
+                text: `Registered shortened alias mapping: /${alias} -> ${original}`
+            });
+            populateAuditHistory();
+
+            setTimeout(() => {
+                switchTab('dashboard');
+            }, 800);
+        }
+
+
+        // ================= THREE.JS DIGITAL TWIN GLOBE =================
+        let scene, camera, renderer, globe, particleSystem, orbitControls;
+        const animatedArcs = [];
+        const markerMeshes = [];
+        const countryMarkers = [
+            { name: 'India Hub', lat: 20.5937, lon: 78.9629, key: 'in', color: 0xbd00ff },
+            { name: 'US Hub', lat: 37.0902, lon: -95.7129, key: 'us', color: 0x00f2fe },
+            { name: 'Germany Hub', lat: 51.1657, lon: 10.4515, key: 'de', color: 0xbd00ff },
+            { name: 'Japan Hub', lat: 36.2048, lon: 138.2529, key: 'jp', color: 0x00f2fe }
+        ];
+
+        function init3D() {
+            const container = document.getElementById('three-canvas-holder');
+            const width = container.clientWidth;
+            const height = container.clientHeight || 350;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            camera.position.z = 210;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            orbitControls = new THREE.OrbitControls(camera, renderer.domElement);
+            orbitControls.enableDamping = true;
+            orbitControls.dampingFactor = 0.05;
+            orbitControls.autoRotate = true;
+            orbitControls.autoRotateSpeed = 0.45;
+
+            // Lights
+            scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+            const light = new THREE.DirectionalLight(0x00f2fe, 0.85);
+            light.position.set(5, 5, 5);
+            scene.add(light);
+
+            // Globe Base Mesh
+            const radius = 55;
+            const coreGeometry = new THREE.SphereGeometry(radius, 40, 40);
+            const coreMaterial = new THREE.MeshBasicMaterial({
+                color: 0x0a0b0d,
+                transparent: true,
+                opacity: 0.9,
+                wireframe: true
+            });
+            globe = new THREE.Mesh(coreGeometry, coreMaterial);
+            scene.add(globe);
+
+            // Earth Dotted Particles (Digital Twin network grid)
+            const count = 2000;
+            const positions = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                const phi = Math.acos(2 * Math.random() - 1);
+                const theta = Math.random() * Math.PI * 2;
+                positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+                positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+                positions[i * 3 + 2] = radius * Math.cos(phi);
+            }
+            const particleGeo = new THREE.BufferGeometry();
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particleMat = new THREE.PointsMaterial({
+                color: 0x222630,
+                size: 1.1,
+                transparent: true,
+                opacity: 0.5
+            });
+            particleSystem = new THREE.Points(particleGeo, particleMat);
+            globe.add(particleSystem);
+
+            // Country Pins and Curves
+            const indiaPos = latLngToVector(20.5937, 78.9629, radius);
+            countryMarkers.forEach(m => {
+                const pos = latLngToVector(m.lat, m.lon, radius);
+                
+                // Ring marker
+                const ringGeo = new THREE.RingGeometry(1.5, 2.5, 16);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: m.color,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.85
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.position.copy(pos);
+                ring.lookAt(new THREE.Vector3(0,0,0));
+                ring.userData = { key: m.key, name: m.name };
+                
+                globe.add(ring);
+                markerMeshes.push(ring);
+
+                // Curve stream from India Hub
+                if(m.key !== 'in') {
+                    const mid = new THREE.Vector3().addVectors(indiaPos, pos).multiplyScalar(0.5);
+                    const dist = indiaPos.distanceTo(pos);
+                    mid.normalize().multiplyScalar(radius + dist * 0.22);
+                    
+                    const curve = new THREE.QuadraticBezierCurve3(indiaPos, mid, pos);
+                    const curvePoints = curve.getPoints(40);
+                    const lineGeo = new THREE.BufferGeometry().setFromPoints(curvePoints);
+                    const lineMat = new THREE.LineBasicMaterial({
+                        color: m.color,
+                        transparent: true,
+                        opacity: 0.25
+                    });
+                    const line = new THREE.Line(lineGeo, lineMat);
+                    globe.add(line);
+
+                    // Flowing Packet particle
+                    const packetGeo = new THREE.SphereGeometry(0.7, 8, 8);
+                    const packetMat = new THREE.MeshBasicMaterial({ color: m.color });
+                    const packet = new THREE.Mesh(packetGeo, packetMat);
+                    globe.add(packet);
+
+                    animatedArcs.push({ curve, mesh: packet, progress: Math.random() });
+                }
+            });
+
+            // Handle Clicks
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+
+            window.addEventListener('click', (e) => {
+                const bounds = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((e.clientX - bounds.left) / bounds.width) * 2 - 1;
+                mouse.y = -((e.clientY - bounds.top) / bounds.height) * 2 + 1;
+
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(markerMeshes);
+
+                if(intersects.length > 0) {
+                    const clickedObj = intersects[0].object;
+                    const region = clickedObj.userData.key;
+                    updateGraphData(region);
+                    
+                    clickedObj.scale.set(1.8, 1.8, 1.8);
+                    setTimeout(() => clickedObj.scale.set(1, 1, 1), 300);
+                    
+                    triggerNotification('Node Audited', `Active redirect flows loaded for ${clickedObj.userData.name}`);
+                }
+            });
+
+            // Animation loop
+            const tick = () => {
+                requestAnimationFrame(tick);
+                globe.rotation.y += 0.0015;
+                particleSystem.rotation.y += 0.0008;
+
+                animatedArcs.forEach(arc => {
+                    arc.progress += 0.012;
+                    if(arc.progress > 1) arc.progress = 0;
+                    const point = arc.curve.getPointAt(arc.progress);
+                    arc.mesh.position.copy(point);
+                });
+
+                orbitControls.update();
+                renderer.render(scene, camera);
+            };
+            tick();
+        }
+
+        function latLngToVector(lat, lon, r) {
+            const phi = (90 - lat) * (Math.PI / 180);
+            const theta = (lon + 180) * (Math.PI / 180);
+            const x = -(r * Math.sin(phi) * Math.sin(theta));
+            const y = r * Math.cos(phi);
+            const z = r * Math.sin(phi) * Math.cos(theta);
+            return new THREE.Vector3(x, y, z);
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(init3D, 120);
+        });
+    </script>
+</body>
+</html>

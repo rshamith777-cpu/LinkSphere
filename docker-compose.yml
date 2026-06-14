@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # MongoDB document store database cluster
+  mongodb:
+    image: mongo:6.0
+    container_name: linksphere-db
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: linksphere
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - linksphere-net
+
+  # Redis in-memory cache and WAF rate-limiting key store
+  redis:
+    image: redis:7.0-alpine
+    container_name: linksphere-cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - linksphere-net
+
+  # Flask core API backend service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: linksphere-api
+    ports:
+      - "5000:5000"
+    environment:
+      - MONGO_URI=mongodb://root:password@mongodb:27017/linksphere?authSource=admin
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SECRET_KEY=prod-secret-app-token-key-1234
+      - JWT_SECRET_KEY=prod-jwt-secret-session-key-5678
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - linksphere-net
+
+  # Celery daemon processing health check pings and regression calculations
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: linksphere-worker
+    command: celery -A app.celery worker --loglevel=info
+    environment:
+      - MONGO_URI=mongodb://root:password@mongodb:27017/linksphere?authSource=admin
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - linksphere-net
+
+  # Next.js SaaS client dashboard frontend console
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: linksphere-console
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5000
+    depends_on:
+      - backend
+    networks:
+      - linksphere-net
+
+volumes:
+  mongo_data:
+  redis_data:
+
+networks:
+  linksphere-net:
+    driver: bridge
